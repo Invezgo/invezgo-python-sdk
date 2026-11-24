@@ -161,6 +161,28 @@ class RealtimeTest(unittest.IsolatedAsyncioTestCase):
             await rt.subscribe_trades([f"C{i}" for i in range(201)])
         with self.assertRaises(ValueError):
             await rt.unsubscribe("news")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            await rt.subscribe_stock([])
+        with self.assertRaises(ValueError):
+            await rt.subscribe_stock([f"C{i}" for i in range(51)])
+        with self.assertRaises(ValueError):
+            await rt.subscribe_index([f"C{i}" for i in range(101)])
+        self.assertEqual(rt._replay(), [])
+
+    async def test_stock_and_index_replay_state(self) -> None:
+        rt = RealtimeClient("KEY")
+        await rt.subscribe_stock(["bbca", "TLKM"])
+        await rt.subscribe_index(["composite", "LQ45"])
+        await rt.unsubscribe("stock", ["TLKM"])
+        await rt.unsubscribe("index", ["LQ45"])
+        self.assertEqual(rt._replay(), [
+            {"op": "subscribe", "channel": "stock", "codes": ["BBCA"]},
+            {"op": "subscribe", "channel": "index", "codes": ["COMPOSITE"]},
+        ])
+        await rt.subscribe_index()
+        await rt.unsubscribe("stock")
+        self.assertEqual(rt._replay(), [{"op": "subscribe", "channel": "index"}])
+        await rt.unsubscribe("index")
         self.assertEqual(rt._replay(), [])
 
     def test_url_derived_from_client(self) -> None:

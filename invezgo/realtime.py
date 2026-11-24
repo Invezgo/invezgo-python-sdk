@@ -1,4 +1,4 @@
-"""Real-time WebSocket client (running trade and order book, Elite plan).
+"""Real-time WebSocket client (running trade, order book, stock quote and index, Elite plan).
 
 Requires the optional extra: ``pip install "invezgo-sdk[ws]"`` (``websockets>=14``).
 See https://docs.invezgo.com/api-usage/websocket (beta).
@@ -24,6 +24,10 @@ from .exceptions import (
 DEFAULT_WS_URL = "wss://api.invezgo.com/ws"
 MAX_TRADE_CODES = 200
 MAX_ORDERBOOK_CODES = 20
+MAX_STOCK_CODES = 50
+MAX_INDEX_CODES = 100
+
+Channel = Literal["trades", "orderbook", "stock", "index"]
 
 
 class ConnectedMessage(TypedDict):
@@ -77,6 +81,47 @@ class OrderbookMessage(TypedDict):
     seq: Optional[int]
 
 
+class StockMessage(TypedDict):
+    """Full stock quote snapshot; fields not yet available from the exchange may be ``None``."""
+
+    type: Literal["stock"]
+    code: str
+    last: float
+    prev: Optional[float]
+    open: Optional[float]
+    high: Optional[float]
+    low: Optional[float]
+    change: Optional[float]
+    change_pct: Optional[float]
+    volume: Optional[int]
+    """Shares (not lots)."""
+    value: Optional[int]
+    freq: Optional[int]
+    avg: Optional[float]
+    iep: Optional[float]
+    iev: Optional[int]
+    time: str
+    seq: Optional[int]
+
+
+class IndexMessage(TypedDict):
+    """Index snapshot. ``code`` keeps the exchange's casing (e.g. ``Investor33``): compare case-insensitively."""
+
+    type: Literal["index"]
+    code: str
+    last: float
+    prev: Optional[float]
+    open: Optional[float]
+    high: Optional[float]
+    low: Optional[float]
+    change: Optional[float]
+    change_pct: Optional[float]
+    volume: Optional[int]
+    value: Optional[int]
+    freq: Optional[int]
+    time: str
+
+
 class ReconnectMessage(TypedDict):
     """Emitted by the SDK (not the server) before each reconnect attempt; backfill gaps via REST."""
 
@@ -87,7 +132,7 @@ class ReconnectMessage(TypedDict):
 
 RealtimeMessage = Union[
     ConnectedMessage, SubscribedMessage, PongMessage, ErrorMessage, LaggedMessage,
-    TradesMessage, OrderbookMessage, ReconnectMessage, Dict[str, Any],
+    TradesMessage, OrderbookMessage, StockMessage, IndexMessage, ReconnectMessage, Dict[str, Any],
 ]
 
 _END = object()
@@ -160,6 +205,8 @@ class RealtimeClient:
         self._min_lot: Optional[int] = None
         self._min_value: Optional[int] = None
         self._orderbook: Set[str] = set()
+        self._stock: Set[str] = set()
+        self._index: Union[None, Literal["*"], Set[str]] = None
         self._ws: Any = None
         self._ready = False
         self._closed = False
@@ -282,6 +329,12 @@ class RealtimeClient:
             out.append(sub)
         if self._orderbook:
             out.append({"op": "subscribe", "channel": "orderbook", "codes": sorted(self._orderbook)})
+        if self._stock:
+            out.append({"op": "subscribe", "channel": "stock", "codes": sorted(self._stock)})
+        if self._index == "*":
+            out.append({"op": "subscribe", "channel": "index"})
+        elif self._index:
+            out.append({"op": "subscribe", "channel": "index", "codes": sorted(self._index)})
         return out
 
     async def _send(self, payload: Dict[str, Any]) -> None:
@@ -326,14 +379,43 @@ class RealtimeClient:
         self._orderbook = merged
         await self._send({"op": "subscribe", "channel": "orderbook", "codes": upper})
 
-    async def unsubscribe(self, channel: Literal["trades", "orderbook"], codes: Optional[Sequence[str]] = None) -> None:
+    async def subscribe_stock(self, codes: Sequence[str]) -> None:
+        """Subscribe to the stock quote (OHLC, volume, value, freq, IEP/IEV) of ``codes`` (1 to 50 per connection)."""
+        upper = _codes(codes)
+        if not upper:
+            raise ValueError("subscribe_stock requires at least one code")
+        merged = self._stock | set(upper)
+        if len(merged) > MAX_STOCK_CODES:
+            raise ValueError(f"At most {MAX_STOCK_CODES} stock quote codes per connection")
+        self._stock = merged
+        await self._send({"op": "subscribe", "channel": "stock", "codes": upper})
+
+    async def subscribe_index(self, codes: Optional[Sequence[str]] = None) -> None:
+        """Subscribe to index quotes for ``codes`` (e.g. ``["COMPOSITE", "LQ45"]``), or every index when ``None``."""
+        payload: Dict[str, Any] = {"op": "subscribe", "channel": "index"}
+        if codes is None:
+            index: Union[Literal["*"], Set[str]] = "*"
+        else:
+            upper = _codes(codes)
+            index = self._index if self._index == "*" else (self._index or set()) | set(upper)
+            if index != "*" and len(index) > MAX_INDEX_CODES:
+                raise ValueError(f"At most {MAX_INDEX_CODES} index codes per connection")
+            payload["codes"] = upper
+        self._index = index
+        await self._send(payload)
+
+    async def unsubscribe(self, channel: Channel, codes: Optional[Sequence[str]] = None) -> None:
         """Unsubscribe ``codes`` from ``channel``; without ``codes`` the whole channel (and trade filters)."""
-        if channel not in ("trades", "orderbook"):
-            raise ValueError('channel must be "trades" or "orderbook"')
+        if channel not in ("trades", "orderbook", "stock", "index"):
+            raise ValueError('channel must be "trades", "orderbook", "stock" or "index"')
         payload: Dict[str, Any] = {"op": "unsubscribe", "channel": channel}
         if codes is None:
             if channel == "trades":
                 self._trades = self._min_lot = self._min_value = None
+            elif channel == "index":
+                self._index = None
+            elif channel == "stock":
+                self._stock = set()
             else:
                 self._orderbook = set()
         else:
@@ -341,8 +423,12 @@ class RealtimeClient:
             payload["codes"] = upper
             if channel == "orderbook":
                 self._orderbook -= set(upper)
-            elif isinstance(self._trades, set):
+            elif channel == "stock":
+                self._stock -= set(upper)
+            elif channel == "trades" and isinstance(self._trades, set):
                 self._trades -= set(upper)
+            elif channel == "index" and isinstance(self._index, set):
+                self._index -= set(upper)
         await self._send(payload)
 
     async def ping(self) -> None:
@@ -363,5 +449,7 @@ __all__ = [
     "Trade",
     "TradesMessage",
     "OrderbookMessage",
+    "StockMessage",
+    "IndexMessage",
     "ReconnectMessage",
 ]

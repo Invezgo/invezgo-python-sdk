@@ -326,12 +326,16 @@ async def main() -> None:
     async with client.realtime() as rt:
         await rt.subscribe_trades(["BBCA", "TLKM"], min_lot=500)
         await rt.subscribe_orderbook(["BBCA"])
+        await rt.subscribe_stock(["BBCA"])
+        await rt.subscribe_index(["COMPOSITE", "LQ45"])
         async for msg in rt:
             if msg["type"] == "trades":
                 for trade in msg["data"]:
                     print(trade["code"], trade["price"], trade["lot"], trade["side"])
             elif msg["type"] == "orderbook":
                 print(msg["code"], msg["side"], msg["levels"])
+            elif msg["type"] in ("stock", "index"):
+                print(msg["code"], msg["last"], msg["change_pct"])
             elif msg["type"] == "reconnect":
                 pass  # ambil data yang terlewat melalui REST API
 
@@ -342,7 +346,8 @@ asyncio.run(main())
 - API key dikirim melalui header `Authorization`, tidak pernah melalui URL.
 - Langganan yang dibuat sebelum koneksi siap akan dikirim setelah pesan `connected`, dan dikirim ulang setiap kali koneksi tersambung kembali.
 - Koneksi yang terputus disambung ulang otomatis dengan jeda 1, 2, 4, 8, 16, hingga 30 detik, dan pesan `{"type": "reconnect"}` dikirim sebelum setiap percobaan. Gunakan `reconnect=False` untuk menonaktifkannya. Penolakan handshake 401 (`AuthenticationError`), 403 (`PaymentRequiredError`), serta kode penutupan 4400 tidak disambung ulang.
-- Method yang tersedia: `subscribe_trades(codes=None, *, min_lot=None, min_value=None)`, `subscribe_orderbook(codes)`, `unsubscribe(channel, codes=None)`, `ping()`, dan `close()`. Batas per koneksi adalah 200 kode running trade dan 20 kode order book.
+- Method yang tersedia: `subscribe_trades(codes=None, *, min_lot=None, min_value=None)`, `subscribe_orderbook(codes)`, `subscribe_stock(codes)`, `subscribe_index(codes=None)`, `unsubscribe(channel, codes=None)`, `ping()`, dan `close()`. Batas per koneksi adalah 200 kode running trade, 20 kode order book, 50 kode quote saham, dan 100 kode indeks (tanpa `codes` = seluruh indeks).
+- Kode indeks pada pesan `index` mengikuti penulisan bursa (misalnya `Investor33`); bandingkan tanpa membedakan huruf besar dan kecil.
 
 ## Praktik yang Disarankan
 
