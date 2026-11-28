@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.4.0] - 2026-11-28
+
+### Added
+- `analysis.get_large_orders` (`GET /analysis/large-orders/{code}`, realtime): the day's largest aggressor orders (up to 300) with side, lot, value, VWAP, trade count, broker and foreign flag.
+- `analysis.get_footprint` (`GET /analysis/footprint/{code}`, realtime): volume per minute per price, split by aggressor side.
+- `analysis.get_candle_brokers` (`GET /analysis/candle-brokers/{code}`): aggressive and passive brokers, net per broker and foreign lots for a time window of up to 1 hour.
+- Types: `LargeOrdersParams` / `LargeOrdersResponse`, `FootprintParams` / `FootprintResponse`, `CandleBrokersParams` / `CandleBrokersResponse`.
+
+### Changed
+- `analysis.get_stock_running_trade`: `limit` now allows at most 500 rows per page (was 1000).
+- Batch order book: `time` accepts `HH:mm:ss` as well as `HH:mm`; the nearest snapshot on that date is returned.
+
 ## [3.3.0] - 2026-11-24
 
 ### Added
@@ -72,7 +84,7 @@ See [Migrating from 2.x](#migrating-from-2x) for the upgrade guide.
 | No cache | Cache enabled by default; pass `cache=False` to always hit the server |
 | `from_date` / `to_date` and other custom names | Exact API names (`from_`, `to`, `filter_column`, ...); optional query params are keyword-only |
 | `analysis.get_intraday` | `analysis.get_intraday_chart` |
-| `analysis.get_running_trade` | `analysis.get_stock_running_trade` |
+| `analysis.get_stock_running_trade` | `analysis.get_stock_running_trade` |
 | `analysis.get_chart_stock` / `get_chart_index` / `get_chart_indicator` | `analysis.get_advance_chart` / `get_index_chart` / `get_indicator_chart` |
 | `analysis.get_shareholder_detail_one` | `analysis.get_shareholder_one_detail` |
 | `analysis.get_shareholder_insider` | `analysis.get_insider` |

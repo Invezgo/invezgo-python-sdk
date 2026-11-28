@@ -1092,6 +1092,185 @@ class MultiTimeChartItem(TypedDict):
     volume: NotRequired[Optional[float]]
 
 
+class LargeOrdersOrders(TypedDict):
+    """``LargeOrdersOrders`` object."""
+
+    #: First trade time of the order (HH:MM:SS, WIB)
+    time: str
+
+    #: Last trade time of the order (HH:MM:SS, WIB)
+    time_last: str
+
+    #: Aggressor side
+    side: Literal["BUY", "SELL"]
+
+    #: Total lots
+    lot: float
+
+    #: Total value (Rupiah)
+    value: float
+
+    #: Volume-weighted average price (Rupiah, rounded)
+    price: int
+
+    #: Number of trades in the order
+    trades: int
+
+    #: Aggressor broker code
+    broker: str
+
+    #: True if the aggressor is a foreign investor
+    foreign: bool
+
+
+class LargeOrdersResponse(TypedDict):
+    """Large aggressive orders of one day (regular board)"""
+
+    #: Number of all aggressor orders that day, before truncation to 300
+    count: int
+
+    #: The 300 largest orders by value, in ascending time order
+    orders: List[LargeOrdersOrders]
+
+
+class CandleBrokersAggrBuy(TypedDict):
+    """``CandleBrokersAggrBuy`` object."""
+
+    #: Broker code
+    broker: str
+
+    #: Lots
+    lot: float
+
+    #: True if the broker traded for a foreign investor
+    foreign: bool
+
+
+class CandleBrokersAggrSell(TypedDict):
+    """``CandleBrokersAggrSell`` object."""
+
+    #: Broker code
+    broker: str
+
+    #: Lots
+    lot: float
+
+    #: True if the broker traded for a foreign investor
+    foreign: bool
+
+
+class CandleBrokersPassBuy(TypedDict):
+    """``CandleBrokersPassBuy`` object."""
+
+    #: Broker code
+    broker: str
+
+    #: Lots
+    lot: float
+
+    #: True if the broker traded for a foreign investor
+    foreign: bool
+
+
+class CandleBrokersPassSell(TypedDict):
+    """``CandleBrokersPassSell`` object."""
+
+    #: Broker code
+    broker: str
+
+    #: Lots
+    lot: float
+
+    #: True if the broker traded for a foreign investor
+    foreign: bool
+
+
+class CandleBrokersNet(TypedDict):
+    """``CandleBrokersNet`` object."""
+
+    #: Broker code
+    broker: str
+
+    #: Bought lots
+    buy: float
+
+    #: Sold lots
+    sell: float
+
+    #: Buy minus sell (lots)
+    net: float
+
+    #: True if the broker traded for a foreign investor
+    foreign: bool
+
+
+class CandleBrokersResponse(TypedDict):
+    """Brokers behind the trades of one minute-aligned time window"""
+
+    #: Aggressive buy lots
+    aggr_buy_lot: float
+
+    #: Aggressive sell lots
+    aggr_sell_lot: float
+
+    #: Foreign buy lots
+    foreign_buy_lot: float
+
+    #: Foreign sell lots
+    foreign_sell_lot: float
+
+    #: Top 10 aggressive buying brokers
+    aggr_buy: List[CandleBrokersAggrBuy]
+
+    #: Top 10 aggressive selling brokers
+    aggr_sell: List[CandleBrokersAggrSell]
+
+    #: Top 10 passive buying brokers
+    pass_buy: List[CandleBrokersPassBuy]
+
+    #: Top 10 passive selling brokers
+    pass_sell: List[CandleBrokersPassSell]
+
+    #: Top 10 brokers by absolute buy minus sell
+    net: List[CandleBrokersNet]
+
+
+class FootprintMinutesRows(TypedDict):
+    """``FootprintMinutesRows`` object."""
+
+    #: Price (Rupiah)
+    price: int
+
+    #: Aggressor-buy lots
+    buy_lot: float
+
+    #: Aggressor-sell lots
+    sell_lot: float
+
+    #: Aggressor-buy value (Rupiah)
+    buy_value: float
+
+    #: Aggressor-sell value (Rupiah)
+    sell_value: float
+
+
+class FootprintMinutes(TypedDict):
+    """``FootprintMinutes`` object."""
+
+    #: Minute of the trades (HH:MM, WIB)
+    time: str
+
+    #: Prices within the minute, ascending
+    rows: List[FootprintMinutesRows]
+
+
+class FootprintResponse(TypedDict):
+    """Footprint of one day: traded lots and value per minute and price, by aggressor side (regular board)"""
+
+    #: Minutes that have trades, ascending
+    minutes: List[FootprintMinutes]
+
+
 class IndicatorChartItem(TypedDict):
     """``IndicatorChartItem`` object."""
 
@@ -4789,6 +4968,17 @@ __all__ = [
     "AdvanceChartItem",
     "IndexChartItem",
     "MultiTimeChartItem",
+    "LargeOrdersOrders",
+    "LargeOrdersResponse",
+    "CandleBrokersAggrBuy",
+    "CandleBrokersAggrSell",
+    "CandleBrokersPassBuy",
+    "CandleBrokersPassSell",
+    "CandleBrokersNet",
+    "CandleBrokersResponse",
+    "FootprintMinutesRows",
+    "FootprintMinutes",
+    "FootprintResponse",
     "IndicatorChartItem",
     "ShareholderDetailItem",
     "ShareholderOneDetailItem",

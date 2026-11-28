@@ -2,7 +2,7 @@
 
 > Dibuat otomatis dari spesifikasi OpenAPI resmi oleh `codegen/gen_python.py`. Jangan edit manual.
 
-Semua method tersedia di `InvezgoClient` (mis. `client.analysis.get_stock_list()`). Total 109 endpoint.
+Semua method tersedia di `InvezgoClient` (mis. `client.analysis.get_stock_list()`). Total 112 endpoint.
 
 Cache tier: `default` = TTL `cache.ttl` (60 dtk), `realtime` = TTL `cache.realtime_ttl` (5 dtk), `none` = tidak di-cache.
 
@@ -46,6 +46,9 @@ Indonesia stock market data: lists, prices, charts, broker flow, shareholders, f
 | [`get_advance_chart`](#analysisget_advance_chart) | `GET /analysis/chart/stock/{code}` | Stock Chart | `realtime` |
 | [`get_index_chart`](#analysisget_index_chart) | `GET /analysis/chart/index/{code}` | Index Chart | `realtime` |
 | [`get_multi_time_chart`](#analysisget_multi_time_chart) | `GET /analysis/chart/multi-time/{code}` | Stock/Index Multi Timeframe Chart | `realtime` |
+| [`get_large_orders`](#analysisget_large_orders) | `GET /analysis/large-orders/{code}` | Stock Large Orders | `realtime` |
+| [`get_candle_brokers`](#analysisget_candle_brokers) | `GET /analysis/candle-brokers/{code}` | Stock Candle Brokers | `default` |
+| [`get_footprint`](#analysisget_footprint) | `GET /analysis/footprint/{code}` | Stock Footprint | `realtime` |
 | [`get_indicator_chart`](#analysisget_indicator_chart) | `GET /analysis/chart/stock/{indicator}/{code}` | Stock Chart Indicator | `default` |
 | [`get_shareholder_detail`](#analysisget_shareholder_detail) | `GET /analysis/shareholder-detail` | Stock Shareholder 5% | `default` |
 | [`get_shareholder_one_detail`](#analysisget_shareholder_one_detail) | `GET /analysis/shareholder-detail-one` | Stock Shareholder 1% | `default` |
@@ -458,6 +461,62 @@ Get multi-timeframe chart data for stocks or indexes.
 | `timeframe` | `MultiTimeChartTimeframe ("1", "5", "15", "30", "60", "D", "W", "M")` | tidak | `D` | Timeframe candle: `1`, `5`, `15`, `30`, `60` = menit; `D` = harian, `W` = mingguan, `M` = bulanan. Batas data historis: `1` = 3 bulan, `5` = 6 bulan, `15` = 12 bulan, lainnya 24 bulan. Opsional, default `D`; harus huruf kapital. |
 
 Return: `MultiTimeChartResponse`
+
+
+### analysis.get_large_orders
+
+```python
+client.analysis.get_large_orders(code, date) -> LargeOrdersResponse
+```
+
+**Stock Large Orders** — `GET /analysis/large-orders/{code}` — cache `realtime`
+
+Get large aggressive orders for one trading day: trades are grouped by the aggressor's order number (the party that triggered the trade; the side comes from `action` BUY/SELL), regular board (RG) only.
+
+| Parameter | Tipe | Wajib | Default | Keterangan |
+|---|---|---|---|---|
+| `code` | `str` | ya |  | Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. |
+| `date` | `Union[str, datetime.date]` | ya |  | Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. |
+
+Return: `LargeOrdersResponse`
+
+
+### analysis.get_candle_brokers
+
+```python
+client.analysis.get_candle_brokers(code, date, timefrom, timeto) -> CandleBrokersResponse
+```
+
+**Stock Candle Brokers** — `GET /analysis/candle-brokers/{code}` — cache `default`
+
+Get the brokers behind the trades of one time window (e.g. one candle) on a trading day: aggressor and passive sides, net per broker, and foreign lot totals. Regular board (RG) only, with a known trade side.
+
+| Parameter | Tipe | Wajib | Default | Keterangan |
+|---|---|---|---|---|
+| `code` | `str` | ya |  | Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. |
+| `date` | `Union[str, datetime.date]` | ya |  | Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. |
+| `timefrom` | `str` | ya |  | Awal jendela waktu (`HH:MM` atau `HH:MM:SS`, WIB). Harus kelipatan menit penuh (detik `:00`). |
+| `timeto` | `str` | ya |  | Akhir jendela waktu inklusif (`HH:MM` atau `HH:MM:SS`, WIB). Harus berakhir di detik `:59`, tidak lebih awal dari `timefrom`, dan maksimal 1 jam dari `timefrom`. |
+
+Return: `CandleBrokersResponse`
+
+
+### analysis.get_footprint
+
+```python
+client.analysis.get_footprint(code, date) -> FootprintResponse
+```
+
+**Stock Footprint** — `GET /analysis/footprint/{code}` — cache `realtime`
+
+Get the footprint of one trading day: traded volume per minute per price, split by aggressor side (BUY = HAKA, SELL = HAKI; the side comes from `action`), regular board (RG) only.
+
+| Parameter | Tipe | Wajib | Default | Keterangan |
+|---|---|---|---|---|
+| `code` | `str` | ya |  | Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. |
+| `date` | `Union[str, datetime.date]` | ya |  | Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. |
+
+Return: `FootprintResponse`
 
 
 ### analysis.get_indicator_chart
@@ -1333,7 +1392,7 @@ Get order book data for multiple stocks at once in a single request (up to 20 co
 | `code` | `str` | ya |  | Daftar kode saham yang dipisahkan `\|` atau koma, mis. `BBCA\|GOTO\|TLKM`. Maksimal 20 kode (paket MAX) atau 50 kode (paket ELITE) per request. |
 | `market` | `BatchOrderBookMarket ("RG", "NG", "TN")` | tidak | `RG` | Jenis pasar: `RG` = Pasar Reguler, `NG` = Pasar Negosiasi, `TN` = Pasar Tunai. Gunakan `RG` untuk analisis pergerakan harga pada umumnya. Default `RG` bila tidak diisi. |
 | `date` | `Union[str, datetime.date]` | tidak |  | Tanggal order book historis (`YYYY-MM-DD`), data tersedia mulai `2026-03-25`. Kirim bersama `time`; kosongkan keduanya untuk data realtime. |
-| `time` | `str` | tidak |  | Jam order book dalam WIB, format `HH:mm` dengan presisi menit. Kirim bersama `date`. |
+| `time` | `str` | tidak |  | Jam order book dalam WIB, format `HH:mm` atau `HH:mm:ss`; diambil snapshot terdekat pada tanggal tersebut. Kirim bersama `date`. |
 
 Return: `BatchOrderBookResponse`
 
