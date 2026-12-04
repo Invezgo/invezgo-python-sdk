@@ -62,8 +62,10 @@ class RealtimeTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_queued_subscriptions_replayed_after_connected_and_decoding(self) -> None:
         trades = {"type": "trades", "ts": 1793240653184, "data": [
-            {"id": "202610290000255958", "time": "092413", "code": "ISAT", "price": 1465.0, "lot": 9,
-             "value": 1318500, "change": -105.0, "side": "buy"}]}
+            {"id": "202610290000255958", "time": "092413", "code": "ISAT", "board": "RG", "price": 1465.0,
+             "lot": 9, "value": 1318500, "change": -105.0, "side": "buy"},
+            {"id": "202612040000552146", "time": "110430", "code": "BBCA", "board": "NG", "price": 5975.0,
+             "lot": 56, "value": 33460000, "change": 0.0, "side": None}]}
         book = {"type": "orderbook", "code": "BBCA", "side": "bid", "levels": [[9875, 120]], "seq": None}
 
         async def handler(ws: Any, n: int) -> None:

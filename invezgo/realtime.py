@@ -60,11 +60,12 @@ class Trade(TypedDict):
     id: str
     time: str
     code: str
+    board: Literal["RG", "NG", "TN"]
     price: float
     lot: int
     value: int
     change: float
-    side: Literal["buy", "sell"]
+    side: Optional[Literal["buy", "sell"]]  # None on NG and TN (no aggressor)
 
 
 class TradesMessage(TypedDict):

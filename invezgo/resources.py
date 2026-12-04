@@ -530,13 +530,15 @@ class AnalysisResource:
           - type: Action type based on the aggressor order (BUY, SELL, or UNKNOWN)
           - avg_price: Average price (Rupiah); equals price when unavailable
         
+        Limited to data for the last 3 months
+        
         HTTP: ``GET /analysis/running-trade/{code}``
         Cache tier: ``realtime``
         See: https://invezgo.com/id/dashboard
         
         Args:
             code: Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. (path)
-            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. (required)
+            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. Maksimal 3 bulan terakhir; tanggal lebih lama ditolak (422). (required)
             page: Nomor halaman, dimulai dari 1. (optional, default ``1``, min ``1``)
             limit: Jumlah transaksi per halaman. (optional, default ``50``, min ``1``, max ``500``)
             type: Sisi transaksi: `BUY` = match di harga offer (inisiatif beli), `SELL` = match di harga bid (inisiatif jual), `ALL` = seluruh transaksi. Diabaikan saat jam bursa (tanggal hari ini, 08:45–16:15 WIB pada hari bursa); hanya berlaku pada pengambilan data sehari penuh. (optional, default ``ALL``)
@@ -888,9 +890,9 @@ class AnalysisResource:
         *,
         timeframe: Optional[MultiTimeChartTimeframe] = None,
     ) -> MultiTimeChartResponse:
-        """Stock/Index Multi Timeframe Chart.
+        """Stock Multi Timeframe Chart.
         
-        Get multi-timeframe chart data for stocks or indexes.
+        Get multi-timeframe chart data for stocks.
         
         Response:
         - date: Candle start time (WIB (UTC+7) DateTime, e.g. 2026-10-16T09:01:00.000Z = 16 Oct 2026 09:01 WIB; the Z suffix does not mean UTC, do not convert the time zone)
@@ -902,7 +904,6 @@ class AnalysisResource:
         
         Supports:
         - Stocks (e.g., BBCA, BBRI, TLKM)
-        - Indexes (e.g., COMPOSITE, LQ45, IDX30)
         
         Available Timeframes & Limitations:
         - 1: 1 minute (Limitation: Last 3 Months)
@@ -927,10 +928,10 @@ class AnalysisResource:
         See: https://invezgo.com/id/chart/BBCA
         
         Args:
-            code: Kode saham (mis. `BBCA`) atau kode indeks (mis. `COMPOSITE`). Daftar kode tersedia di `/analysis/list/stock` dan `/analysis/list/index`. (path)
+            code: Kode saham (mis. `BBCA`). Daftar kode tersedia di `/analysis/list/stock`. (path)
             from_: Tanggal awal periode (`YYYY-MM-DD`). Harus lebih kecil atau sama dengan `to`. Batas data historis mengikuti `timeframe`. (required)
             to: Tanggal akhir periode (`YYYY-MM-DD`). Harus lebih besar atau sama dengan `from`. (required)
-            timeframe: Timeframe candle: `1`, `5`, `15`, `30`, `60` = menit; `D` = harian, `W` = mingguan, `M` = bulanan. Batas data historis: `1` = 3 bulan, `5` = 6 bulan, `15` = 12 bulan, lainnya 24 bulan. Opsional, default `D`; harus huruf kapital. (optional, default ``D``)
+            timeframe: Timeframe candle: `1`, `5`, `15`, `30`, `60` = menit; `D` = harian, `W` = mingguan, `M` = bulanan. Batas data historis: `1` = 1 bulan, `5` = 2 bulan, `15` = 4 bulan, `30` = 6 bulan, `60` = 12 bulan, `D`/`W`/`M` = 24 bulan. Opsional, default `D`; harus huruf kapital. (optional, default ``D``)
         
         Returns:
             MultiTimeChartResponse
@@ -965,8 +966,7 @@ class AnalysisResource:
         
         Update: Real-time
         
-        Limited to data for the last 2 years
-        Initial Data: 2010-01-01 [ENTERPRISE]
+        Limited to data for the last 3 months
         
         HTTP: ``GET /analysis/large-orders/{code}``
         Cache tier: ``realtime``
@@ -974,7 +974,7 @@ class AnalysisResource:
         
         Args:
             code: Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. (path)
-            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. (required)
+            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. Maksimal 3 bulan terakhir; tanggal lebih lama ditolak (422). (required)
         
         Returns:
             LargeOrdersResponse
@@ -1011,8 +1011,7 @@ class AnalysisResource:
         
         Update: Real-time
         
-        Limited to data for the last 2 years
-        Initial Data: 2010-01-01 [ENTERPRISE]
+        Limited to data for the last 3 months
         
         HTTP: ``GET /analysis/candle-brokers/{code}``
         Cache tier: ``default``
@@ -1020,7 +1019,7 @@ class AnalysisResource:
         
         Args:
             code: Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. (path)
-            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. (required)
+            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. Maksimal 3 bulan terakhir; tanggal lebih lama ditolak (422). (required)
             timefrom: Awal jendela waktu (`HH:MM` atau `HH:MM:SS`, WIB). Harus kelipatan menit penuh (detik `:00`). (required)
             timeto: Akhir jendela waktu inklusif (`HH:MM` atau `HH:MM:SS`, WIB). Harus berakhir di detik `:59`, tidak lebih awal dari `timefrom`, dan maksimal 1 jam dari `timefrom`. (required)
         
@@ -1056,8 +1055,7 @@ class AnalysisResource:
         
         Update: Real-time
         
-        Limited to data for the last 2 years
-        Initial Data: 2010-01-01 [ENTERPRISE]
+        Limited to data for the last 3 months
         
         HTTP: ``GET /analysis/footprint/{code}``
         Cache tier: ``realtime``
@@ -1065,7 +1063,7 @@ class AnalysisResource:
         
         Args:
             code: Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. (path)
-            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. (required)
+            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. Maksimal 3 bulan terakhir; tanggal lebih lama ditolak (422). (required)
         
         Returns:
             FootprintResponse
@@ -2267,8 +2265,7 @@ class AnalysisResource:
         
         Update: Real-time
         
-        Limited to data for the last 2 years
-        Initial Data: 2010-01-01 [ENTERPRISE]
+        Limited to data for the last 3 months
         
         HTTP: ``GET /analysis/momentum-chart/{code}``
         Cache tier: ``realtime``
@@ -2276,7 +2273,7 @@ class AnalysisResource:
         
         Args:
             code: Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. (path)
-            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. (required)
+            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. Maksimal 3 bulan terakhir; tanggal lebih lama ditolak (422). (required)
             range: Interval waktu dalam menit, mis. `5` untuk per 5 menit atau `60` untuk per jam. (required, min ``1``, max ``365``)
             scope: Basis perhitungan: `value` = nilai transaksi (Rupiah), `volume` = jumlah lembar saham. (required)
         
@@ -2323,8 +2320,7 @@ class AnalysisResource:
         
         Update: End of Day (EOD) every day at 18:00 WIB
         
-        Limited to data for the last 2 years
-        Initial Data: Past 2 months [ENTERPRISE]
+        Limited to data for the last 3 months
         
         HTTP: ``GET /analysis/intraday-inventory-chart/{code}``
         Cache tier: ``default``
@@ -2332,7 +2328,7 @@ class AnalysisResource:
         
         Args:
             code: Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. (path)
-            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. (required)
+            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. Maksimal 3 bulan terakhir; tanggal lebih lama ditolak (422). (required)
             range: Interval waktu dalam menit, mis. `5` untuk per 5 menit atau `60` untuk per jam. (required, min ``1``, max ``365``)
             type: Basis perhitungan: `value` = nilai transaksi (Rupiah), `volume` = jumlah lembar saham. (required)
             total: Jumlah broker teratas yang ditampilkan. (required, min ``1``, max ``100``)
@@ -2373,8 +2369,7 @@ class AnalysisResource:
         
         Update: End of Day (EOD) every day at 18:00 WIB
         
-        Limited to data for the last 2 years
-        Initial Data: Past 2 months [ENTERPRISE]
+        Limited to data for the last 3 months
         
         HTTP: ``GET /analysis/sankey-chart/{code}``
         Cache tier: ``default``
@@ -2382,7 +2377,7 @@ class AnalysisResource:
         
         Args:
             code: Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. (path)
-            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. (required)
+            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. Maksimal 3 bulan terakhir; tanggal lebih lama ditolak (422). (required)
             type: Basis perhitungan: `value` = nilai transaksi (Rupiah), `volume` = jumlah lembar saham. (required)
             buyer: Jenis investor di sisi pembeli: `ALL` = seluruh investor, `F` = asing, `D` = domestik. (required)
             seller: Jenis investor di sisi penjual: `ALL` = seluruh investor, `F` = asing, `D` = domestik. (required)
@@ -2415,8 +2410,7 @@ class AnalysisResource:
         
         Update: Real-time
         
-        Limited to data for the last 2 years
-        Initial Data: Past 2 months [ENTERPRISE]
+        Limited to data for the last 3 months
         
         HTTP: ``GET /analysis/price-table/{code}``
         Cache tier: ``realtime``
@@ -2424,7 +2418,7 @@ class AnalysisResource:
         
         Args:
             code: Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. (path)
-            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. (required)
+            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. Maksimal 3 bulan terakhir; tanggal lebih lama ditolak (422). (required)
         
         Returns:
             PriceTableResponse
@@ -2454,8 +2448,7 @@ class AnalysisResource:
         
         Update: Real-time
         
-        Limited to data for the last 2 years
-        Initial Data: Past 2 months [ENTERPRISE]
+        Limited to data for the last 3 months
         
         HTTP: ``GET /analysis/time-table/{code}``
         Cache tier: ``realtime``
@@ -2463,8 +2456,8 @@ class AnalysisResource:
         
         Args:
             code: Kode saham emiten yang tercatat di BEI, mis. `BBCA`. Tidak case-sensitive. Daftar kode tersedia di `/analysis/list/stock`. (path)
-            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. (required)
-            range: Interval waktu dalam menit, mis. `5` untuk per 5 menit atau `60` untuk per jam. (required, min ``1``, max ``365``)
+            date: Tanggal data (`YYYY-MM-DD`). Gunakan hari bursa; tanggal libur bursa dapat menghasilkan data kosong. Maksimal 3 bulan terakhir; tanggal lebih lama ditolak (422). (required)
+            range: Interval waktu dalam menit, mis. `5` untuk per 5 menit atau `60` untuk per jam. (required, min ``1``, max ``60``)
         
         Returns:
             TimeTableResponse
